@@ -2,7 +2,7 @@
 
 These steps are done once in the Cloudflare dashboard. Account IDs, database IDs, bucket IDs, API tokens and secrets are never written to this repository or to `wrangler.toml`. The repository's `wrangler.toml` only declares the bindings for local development.
 
-## 1. Create the resources
+## 1. Create the resources.
 
 1. **D1 database.** Workers & Pages → D1 → Create database. Any name, for example `zudio-prod`.
 2. **R2 bucket.** R2 → Create bucket. Any name, for example `zudio-media`. Keep it private; the app serves files through `/media/*`.
