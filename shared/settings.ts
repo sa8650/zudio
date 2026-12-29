@@ -65,7 +65,7 @@ export const DEFAULT_SITE: SiteSettings = {
     footerLinks: [{ label: "About us", href: "/about" }, { label: "Contact", href: "/contact" }, { label: "FAQs", href: "/faqs" }, { label: "Warranty", href: "/warranty" }, { label: "Returns", href: "/return-policy" }, { label: "Privacy", href: "/privacy" }, { label: "Terms", href: "/terms" }],
   },
   seo: { titleTemplate: "%s | Zudio", homeTitle: "Zudio | New and used phones, laptops and gadgets in Bangladesh", homeDescription: "Shop tested new and graded used smartphones, laptops, gadgets and accessories with warranty and cash on delivery.", socialImageUrl: "", twitterHandle: "", allowIndexing: true, sitemapIncludesProducts: true, extraRobotsRules: "" },
-  email: { senderName: "", senderEmail: "", footerNote: "", enabledTemplates: {} },
+  email: { senderName: "", senderEmail: "", footerNote: "", enabledTemplates: { orderPlaced: true, paymentSubmitted: true, paymentVerified: true, orderStatus: true, shipment: true, returnUpdate: true, supportReply: true } },
   general: { maintenanceMode: false, maintenanceMessage: "We are updating the store. Please check back shortly.", customDomain: "", notifyNewOrders: true, notifyPaymentSubmitted: true, notifyLowStock: true, notifySupport: true },
   integrations: { analyticsId: "" },
 };

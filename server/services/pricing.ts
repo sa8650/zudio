@@ -47,7 +47,7 @@ export function couponFor(coupon: CouponRow, lines: QuoteLine[], now: number, su
   if (coupon.usage_limit !== null && coupon.used_count >= coupon.usage_limit) return { discount: 0, error: "This code has been used up.", eligible };
   if (coupon.per_customer_limit !== null && phoneUsage >= coupon.per_customer_limit) return { discount: 0, error: "You have already used this code the maximum number of times.", eligible };
   if (subtotal < coupon.min_subtotal_minor) return { discount: 0, error: `Spend ${formatMoney(coupon.min_subtotal_minor)} or more to use this code.`, eligible };
-  if (eligible <= 0) return { discount: 0, error: coupon.scope === "product" ? "This code does not apply to the items in your cart." : "This code does not apply to the items in your cart.", eligible };
+  if (eligible <= 0) return { discount: 0, error: "This code does not apply to the items in your cart.", eligible };
   let discount = coupon.kind === "fixed" ? Math.min(coupon.value, eligible) : Math.floor((eligible * coupon.value) / 100);
   if (coupon.max_discount_minor !== null) discount = Math.min(discount, coupon.max_discount_minor);
   return { discount: Math.max(0, Math.min(discount, eligible)), error: null, eligible };
@@ -87,11 +87,13 @@ export function shippingFor(shop: ShopSettings, district: string, service: "stan
   if (!district) {
     return { method: "courier", zoneId: zone.id, zoneName: zone.name, service, fee: null, standardFee: null, freeApplied: false, eta: "", message: "Choose a district to see the delivery charge." };
   }
-  const freeApplied = service === "standard" && zone.freeAbove > 0 && subtotalAfterDiscount >= zone.freeAbove;
-  const raw = service === "express" ? zone.expressFee : zone.standardFee;
+  // Settings hold whole taka; every amount the engine uses is paisa (minor units).
+  const freeAbove = zone.freeAbove * 100;
+  const freeApplied = service === "standard" && freeAbove > 0 && subtotalAfterDiscount >= freeAbove;
+  const raw = (service === "express" ? zone.expressFee : zone.standardFee) * 100;
   return {
     method: "courier", zoneId: zone.id, zoneName: zone.name, service,
-    fee: freeApplied ? 0 : raw, standardFee: zone.standardFee, freeApplied,
+    fee: freeApplied ? 0 : raw, standardFee: zone.standardFee * 100, freeApplied,
     eta: service === "express" ? zone.expressEta : zone.standardEta,
     message: "",
   };

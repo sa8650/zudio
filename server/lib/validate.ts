@@ -39,7 +39,7 @@ export const optionalUrl = z.union([z.literal(""), z.string().trim().max(500).pi
 export const linkTarget = z.union([z.literal(""), z.string().trim().max(500).regex(/^(\/(?!\/)[^\s]*|https:\/\/[^\s]+)$/, "Use a path starting with / or a full https:// link.")]).optional().default("");
 
 export const district = z.string({ error: "Choose a district." }).refine(isDistrict, "Choose a district from the list.");
-export const deliveryAddress = z.object({
+export const addressFields = z.object({
   fullName: text("Full name", 2, 100),
   phone,
   addressLine: text("Address", 5, 300),
@@ -47,7 +47,8 @@ export const deliveryAddress = z.object({
   area: text("City or upazila", 1, 60),
   postalCode: z.union([z.literal(""), z.string().trim().regex(/^\d{4}$/, "Postal codes have 4 digits.")]).optional().default(""),
   instructions: optionalText(300),
-}).refine((a) => isArea(a.district, a.area), { path: ["area"], message: "Choose a city or upazila in this district." });
+});
+export const deliveryAddress = addressFields.refine((a) => isArea(a.district, a.area), { path: ["area"], message: "Choose a city or upazila in this district." });
 
 export const id = z.string().trim().min(3).max(60);
 export const minor = z.number().int("Enter a whole amount.").min(0).max(100_000_000_00);

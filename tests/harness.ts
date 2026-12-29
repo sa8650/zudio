@@ -42,7 +42,7 @@ export class World {
       for (let i = 0; i < statements.length; i += 40) await env.DB.batch(statements.slice(i, i + 40).map((s) => env.DB.prepare(s)));
     }
     const { sender } = options;
-    if (sender) await env.DB.prepare("UPDATE site_settings SET value = json_set(value, '$.senderEmail', ?) WHERE key = 'email'").bind(sender).run();
+    if (sender) await env.DB.prepare("INSERT INTO site_settings (key, value, updated_by, updated_at) VALUES ('email', json_object('senderEmail', ?), NULL, 0) ON CONFLICT (key) DO UPDATE SET value = json_set(value, '$.senderEmail', ?)").bind(sender, sender).run();
     // Settings are cached for a few seconds. A new world must not see those of the previous one.
     await getSettings(new Db(env.DB), true);
     const world = new World(env, () => proxy.dispose());

@@ -18,6 +18,7 @@ const LIMITS = {
   post: { ip: [60, 60 * MINUTE], subject: [20, 60 * MINUTE] },
   ticket: { ip: [10, 60 * MINUTE], subject: [8, 60 * MINUTE] },
   search: { ip: [240, 5 * MINUTE], subject: [240, 5 * MINUTE] },
+  contact: { ip: [20, 60 * MINUTE], subject: [20, 60 * MINUTE] },
   newsletter: { ip: [10, 60 * MINUTE], subject: [3, 60 * MINUTE] },
   review: { ip: [30, 60 * MINUTE], subject: [10, 60 * MINUTE] },
   payment: { ip: [40, 60 * MINUTE], subject: [15, 60 * MINUTE] },

@@ -166,3 +166,11 @@ export async function brandList(db: Db) {
 
 export const clampPage = (n: unknown, fallback: number) => Math.min(Math.max(Math.trunc(Number(n)) || fallback, 1), 500);
 export const clampSize = (n: unknown, fallback = 24) => Math.min(Math.max(Math.trunc(Number(n)) || fallback, 1), MAX_PAGE_SIZE);
+
+/** Cards for a list of product ids, in the order given. Unpublished products drop out. */
+export async function productCards(db: Db, ids: string[], now: number): Promise<Card[]> {
+  if (!ids.length) return [];
+  const rows = await db.all<CardRow>(`SELECT ${cardSelect(now)} ${JOINS} WHERE p.status = 'published' AND p.id IN (${ids.map(() => "?").join(",")})`, ...ids);
+  const byId = new Map(rows.map((r) => [r.id, cardOf(r)] as const));
+  return ids.flatMap((i) => byId.get(i) ?? []);
+}

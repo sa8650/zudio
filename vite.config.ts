@@ -19,5 +19,5 @@ export default defineConfig({
   // Inlined files would be data: URLs, which the content security policy blocks for fonts.
   build: { target: "es2022", sourcemap: false, assetsInlineLimit: 0, chunkSizeWarningLimit: 600 },
   server: { host: "0.0.0.0", port: 5173, allowedHosts: true, proxy: { "/api": "http://127.0.0.1:8788", "/media": "http://127.0.0.1:8788" } },
-  test: { include: ["tests/**/*.test.ts"], environment: "node", testTimeout: 30_000, hookTimeout: 60_000, server: { deps: { inline: ["argon2id"] } } },
+  test: { include: ["tests/**/*.test.ts", "src/**/*.test.{ts,tsx}"], environment: "node", testTimeout: 30_000, hookTimeout: 60_000, server: { deps: { inline: ["argon2id"] } } },
 });

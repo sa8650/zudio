@@ -7,6 +7,7 @@ import { assertAssets, servePrivateAsset } from "../lib/media";
 import { limit } from "../lib/ratelimit";
 import { getSettings } from "../lib/settings";
 import { deliveryAddress, id, optionalPhone, readBody, reference, text, z } from "../lib/validate";
+import { notifyStaff } from "../lib/notify";
 import { addToCart, adoptCouponCode, findCart, NO_CART, quoteCart, setQuantity } from "../services/cart";
 import { cancelOrder, orderCore, placeOrder, requestReturn, submitPayment, type OrderRow } from "../services/orders";
 import { orderView } from "../services/views";
@@ -81,14 +82,14 @@ shop.get("/checkout", async (c) => {
     bankName: m === "bank" ? s.payments.bank.bankName : "", accountName: m === "bank" ? s.payments.bank.accountName : "", branch: m === "bank" ? s.payments.bank.branch : "",
   }));
   const shippingFee = quote.deliveryFee ?? 0;
-  const codAdvance = s.payments.codAdvanceMode === "none" ? 0 : s.payments.codAdvanceMode === "delivery_fee" ? Math.min(shippingFee, quote.total) : Math.min(s.payments.codAdvanceCustom, quote.total);
-  const manualAdvance = s.payments.advanceMode === "partial" ? Math.min(quote.total, Math.ceil((quote.total * s.payments.partialPercent) / 100)) : s.payments.advanceMode === "custom" ? s.payments.customMinimum : quote.total;
+  const codAdvance = s.payments.codAdvanceMode === "none" ? 0 : s.payments.codAdvanceMode === "delivery_fee" ? Math.min(shippingFee, quote.total) : Math.min(s.payments.codAdvanceCustom * 100, quote.total);
+  const manualAdvance = s.payments.advanceMode === "partial" ? Math.min(quote.total, Math.ceil((quote.total * s.payments.partialPercent) / 100)) : s.payments.advanceMode === "custom" ? Math.min(quote.total, s.payments.customMinimum * 100) : quote.total;
   const savedAddresses = c.var.user ? await c.var.db.all<Record<string, unknown>>("SELECT id, label, full_name, phone, address_line, district, area, postal_code, instructions, is_default FROM user_addresses WHERE user_id = ? ORDER BY is_default DESC, created_at DESC", c.var.user.id) : [];
   return c.json({
     quote, methods, savedAddresses,
     advance: {
       mode: s.payments.advanceMode, codMode: s.payments.codAdvanceMode, codAmount: codAdvance, manualAmount: manualAdvance,
-      customMinimum: s.payments.customMinimum, partialPercent: s.payments.partialPercent, requireSenderNumber: s.payments.requireSenderNumber,
+      customMinimum: s.payments.customMinimum * 100, partialPercent: s.payments.partialPercent, requireSenderNumber: s.payments.requireSenderNumber,
     },
     account: c.var.user ? { fullName: c.var.user.fullName, email: c.var.user.email, phone: c.var.user.phone ?? "" } : null,
   });
@@ -119,6 +120,9 @@ shop.post("/checkout", async (c) => {
     email: rest.email, service: rest.service, paymentMethod: rest.paymentMethod, advanceMethod: rest.advanceMethod, advanceAmount: rest.advanceAmount,
     transactionReference: rest.transactionReference, senderNumber: rest.senderNumber, expectedTotal: rest.expectedTotal, notes: rest.notes,
   });
+  if (!result.duplicate) {
+    await notifyStaff(c.var.db, "orders.view", "order", `New order ${result.orderNo}`, `${body.address.fullName} · ${result.total} ${"BDT"}`, `/console/orders/${result.orderNo}`);
+  }
   return c.json({ orderNo: result.orderNo, invoiceNo: result.invoiceNo, status: result.status, total: result.total, accessToken: result.accessToken, duplicate: result.duplicate }, result.duplicate ? 200 : 201);
 });
 
@@ -178,6 +182,7 @@ shop.post("/orders/:orderNo/payments", async (c) => {
   await assertAssets(c, [body.proofId], ["payment_proof"]);
   if (body.kind === "balance" && order.advance_required_minor > order.verified_paid_minor) throw conflict("Pay the advance first.", "ADVANCE_DUE");
   await submitPayment(c, order, { ...body, reference: body.reference.toUpperCase(), proofAssetId: body.proofId }, { type: "customer", id: c.var.user?.id ?? null });
+  await notifyStaff(c.var.db, "payments.verify", "payment", `Payment submitted for ${order.order_no}`, `${body.method} · ${body.reference.toUpperCase()}`, "/console/payments");
   return c.json({ ok: true });
 });
 

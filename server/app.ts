@@ -1,5 +1,4 @@
 import { Hono } from "hono";
-import { hasPermission } from "../shared/domain";
 import { inspectConfig, type AppEnv, type Ctx } from "./env";
 import { keyedHash } from "./lib/crypto";
 import { Db } from "./lib/db";
@@ -8,9 +7,13 @@ import { servePublicMedia } from "./lib/media";
 import { pendingMigrations } from "./lib/migrations";
 import { csrfGuard, loadUser, requireUser } from "./lib/session";
 import { auth } from "./routes/auth";
+import { account, reviewRoutes } from "./routes/account";
 import { shop } from "./routes/shop";
 import { storefront } from "./routes/storefront";
-import { PRIVATE_PATH, renderPage, robots, sitemap } from "./seo";
+import { publicRoutes } from "./routes/public";
+import { uploads } from "./routes/uploads";
+import { consoleRouter } from "./routes/console";
+import { renderPage, robots, sitemap } from "./seo";
 
 const hasSecret = (c: Ctx) => (c.env.SESSION_SECRET?.trim().length ?? 0) >= 32;
 
@@ -58,12 +61,17 @@ api.get("/setup-status", async (c) => {
 api.route("/auth", auth);
 api.route("/", storefront);
 api.route("/", shop);
+api.route("/", publicRoutes);
+api.route("/account", account);
+api.route("/reviews", reviewRoutes);
+api.route("/uploads", uploads);
 api.use("/console/*", async (c, next) => {
   const user = requireUser(c);
   if (!user.permissions?.length) throw new AppError(403, "ADMIN_FORBIDDEN", "You do not have access to the management console.");
   await next();
 });
-api.get("/console/me", (c) => c.json({ permissions: requireUser(c).permissions, can: (p: string) => hasPermission(requireUser(c).permissions, p) }));
+api.route("/console", consoleRouter);
+api.get("/console/me", (c) => c.json({ permissions: requireUser(c).permissions }));
 api.all("*", () => {
   throw new AppError(404, "NOT_FOUND", "This address does not exist.");
 });
@@ -83,4 +91,3 @@ app.get("*", async (c) => {
   return renderPage(c);
 });
 app.onError((err, c) => fail(c, err));
-export { PRIVATE_PATH };

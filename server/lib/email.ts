@@ -164,7 +164,9 @@ export async function checkEmail(c: Ctx): Promise<EmailStatus> {
   if (!apiKey(c)) return { provider: "missing", sender: unchecked, message: GAPS.key };
   try {
     const [senders, domains] = await Promise.all([callBrevo(c, "/senders"), callBrevo(c, "/senders/domains")]);
-    const known = domains.ok ? (((await domains.json()) as { domains?: { domain_name: string; authenticated: boolean }[] }).domains ?? []) : (await domains.body?.cancel(), null);
+    let known: { domain_name: string; authenticated: boolean }[] | null = null;
+    if (domains.ok) known = ((await domains.json()) as { domains?: { domain_name: string; authenticated: boolean }[] }).domains ?? [];
+    else await domains.body?.cancel();
     if (!senders.ok) return { provider: "problem", sender: unchecked, message: await refusal(senders) };
     const list = ((await senders.json()) as { senders?: { email: string; active: boolean }[] }).senders ?? [];
     if (!senderEmail) return { provider: "ready", sender: "missing", message: GAPS.sender };

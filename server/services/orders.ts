@@ -40,14 +40,15 @@ export function advanceFor(shop: ShopSettings, method: PaymentMethod, total: num
   if (input.codAdvance) {
     if (shop.payments.codAdvanceMode === "none") return 0;
     if (shop.payments.codAdvanceMode === "delivery_fee") return Math.min(shippingFee, total);
-    return Math.min(shop.payments.codAdvanceCustom, total);
+    return Math.min(shop.payments.codAdvanceCustom * 100, total);
   }
   if (method === "cod") return 0;
   const mode = shop.payments.advanceMode;
   if (mode === "partial") return Math.min(total, Math.ceil((total * shop.payments.partialPercent) / 100));
   if (mode === "custom") {
     const amount = input.advanceAmount ?? 0;
-    if (amount < shop.payments.customMinimum || amount > total) throw badRequest(`Enter an advance between ${formatMoney(shop.payments.customMinimum)} and ${formatMoney(total)}.`, "ADVANCE_AMOUNT");
+    const minimum = shop.payments.customMinimum * 100;
+    if (amount < minimum || amount > total) throw badRequest(`Enter an advance between ${formatMoney(minimum)} and ${formatMoney(total)}.`, "ADVANCE_AMOUNT");
     return amount;
   }
   return total;
