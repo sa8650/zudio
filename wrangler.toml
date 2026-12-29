@@ -1,0 +1,10 @@
+# For local development and tests only. The live site is set up in the Cloudflare dashboard.
+# Cloudflare Pages skips this file because it has no pages_build_output_dir. Never add that
+# key here: this file would then replace the bindings and variables of the live site.
+compatibility_date = "2026-12-01"
+
+[[d1_databases]]
+binding = "DB"
+
+[[r2_buckets]]
+binding = "STORAGE"
